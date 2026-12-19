@@ -249,6 +249,10 @@
                 <RadioButton x:Name="SpotifyTab" Content="Spotify" Style="{StaticResource ServiceTab}"
                              Click="Service_Click" />
             </StackPanel>
+            <Button Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center"
+                    Style="{StaticResource IconButton}" Content="&#xE946;" Margin="4,0,8,0"
+                    ToolTip="앱 정보 · 이용약관 및 라이선스" AutomationProperties.Name="앱 정보 및 라이선스"
+                    Click="ShowNotices" />
             <Border Grid.Column="3" x:Name="StatusPill" Background="#19283A" CornerRadius="13" Padding="12,6"
                     VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal">

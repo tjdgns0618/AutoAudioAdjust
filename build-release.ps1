@@ -52,6 +52,10 @@ dotnet publish (Join-Path $root "AutoAudioAdjust.App\AutoAudioAdjust.App.csproj"
 Publish-Launcher $portableOutput
 Copy-Item -LiteralPath (Join-Path $root "README.md") -Destination (Join-Path $portableOutput "README.md")
 
+foreach ($edition in @($standardOutput, $portableOutput)) {
+    Copy-Item -LiteralPath (Join-Path $root "THIRD_PARTY_NOTICES.txt") -Destination $edition
+}
+
 Compress-Archive -Path (Join-Path $standardOutput "*") `
     -DestinationPath (Join-Path $distRoot "AutoAudioAdjust-win-x64.zip") `
     -CompressionLevel Optimal -Force

@@ -13,7 +13,7 @@
   <a href="https://github.com/tjdgns0618/AutoAudioAdjust/releases">릴리스 노트</a>
 </p>
 
-![Spotify 홈과 AAA의 음량 조절 패널](docs/images/spotify.jpg)
+> AAA는 Spotify, YouTube, Google과 제휴하거나 이들의 승인을 받은 제품이 아닌 개인 프로젝트입니다. 사용 전에 [서비스 이용 안내](#서비스-이용-안내)를 확인하세요.
 
 ## 주요 기능
 
@@ -35,16 +35,9 @@
 
 상단의 **YouTube Music** 또는 **Spotify** 탭을 선택하세요. 서비스를 바꾸면 현재 곡의 재생이 멈추고 새 서비스의 홈이 열립니다. 각 서비스에 처음 접속할 때는 해당 계정으로 로그인하세요.
 
-<details>
-<summary>YouTube Music 화면 보기</summary>
-
-![YouTube Music과 자동 음량 보정 패널](docs/images/main-window.png)
-
-</details>
-
 ### 이퀄라이저
 
-![Spotify와 AAA의 이퀄라이저 패널. 주파수별 설정 곡선과 10개 슬라이더](docs/images/equalizer.jpg)
+<img src="docs/images/aaa-eq-panel.jpg" width="210" alt="AAA 자체 10밴드 EQ 조절 패널" />
 
 1. 오른쪽 **이퀄라이저** 탭에서 **기본**, **저음 강화**, **보컬 강조**, **고음 강화**, **클래식**, **락** 중 하나를 고릅니다.
 2. 31 Hz부터 16 kHz까지 10개 대역을 각각 ±12 dB 범위에서 조절합니다. 그래프는 슬라이더 설정을 보여 줍니다. 소리가 찌그러지면 **프리앰프**를 낮춰 보세요.
@@ -70,10 +63,6 @@
 
 창의 X 버튼을 누르면 **트레이로 보낼지, 종료할지** 물어봅니다. "다음부터 묻지 않기"를 고르면 그 선택을 기억하고, 트레이 메뉴에서 다시 켤 수 있습니다.
 
-| 미니 플레이어 (트레이 아이콘 왼쪽 클릭) | 트레이 메뉴 (오른쪽 클릭) |
-|---|---|
-| ![미니 플레이어](docs/images/mini-player.png) | ![트레이 메뉴](docs/images/tray-menu.png) |
-
 **미니 플레이어**
 - 지금 재생 중인 곡의 제목, 아티스트, 앨범 이미지를 보여 줍니다.
 - **재생 시간**: 현재 위치와 곡 길이를 보여 줍니다. 바를 클릭하거나 끌면 그 위치로 이동합니다.
@@ -89,8 +78,6 @@
 ### Windows 미디어 컨트롤
 
 볼륨 키를 누르거나 빠른 설정을 열면 Windows 미디어 컨트롤에 앱 이름과 곡 정보가 나옵니다. 여기서도 이전/재생/다음을 누를 수 있습니다.
-
-![Windows 미디어 컨트롤](docs/images/media-flyout.png)
 
 ## 설치와 실행
 
@@ -152,4 +139,9 @@ dotnet publish AutoAudioAdjust.App -c Release -r win-x64 --self-contained true -
 | `AutoAudioAdjust.App/MiniPlayerWindow.xaml` | 미니 플레이어 |
 | `AutoAudioAdjust.Tests` | 보정 계산과 설정 테스트 |
 
-이 앱은 YouTube, Google, Spotify와 관련이 없는 개인 프로젝트입니다.
+## 서비스 이용 안내
+
+- [Spotify 이용약관](https://www.spotify.com/kr-ko/legal/end-user-agreement/)과 [사용자 가이드라인](https://www.spotify.com/kr-ko/legal/user-guidelines/), [YouTube 이용약관](https://www.youtube.com/static?template=terms&hl=ko&gl=KR)을 확인하고 허용되는 범위에서 사용하세요. 웹 플레이어 연동과 오디오 처리 방식은 서비스 정책에 따라 제한될 수 있습니다.
+- Spotify EQ는 기본적으로 꺼져 있는 실험 기능입니다. 켜면 원음 세션의 음량을 낮추고 Windows 프로세스 루프백으로 받은 신호를 필터링해 다시 출력합니다. YouTube Music에서는 웹 플레이어의 재생 동작에 스크립트를 연결하고 Web Audio로 EQ를 처리합니다.
+- AAA의 음량 분석과 EQ는 기기 안에서 실시간으로 처리되며 해당 오디오 신호를 파일에 저장하거나 서버에 전송하지 않습니다. 로그인과 스트리밍에는 각 서비스의 네트워크 연결이 사용됩니다.
+- 상단 ⓘ 버튼에서 약관 링크와 [제3자 소프트웨어 고지](THIRD_PARTY_NOTICES.txt)를 확인할 수 있습니다. 단일 실행 파일에는 고지 전문이 내장되어 있습니다. 재배포 시 고지를 유지하세요.

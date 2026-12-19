@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -23,6 +23,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="../THIRD_PARTY_NOTICES.txt" LogicalName="AAA.Notices" />
+    <None Include="../THIRD_PARTY_NOTICES.txt" Link="THIRD_PARTY_NOTICES.txt"
+          CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <Resource Include="Assets\AppIcon.ico" />
     <Resource Include="Assets\AppIcon-256.png" />
   </ItemGroup>

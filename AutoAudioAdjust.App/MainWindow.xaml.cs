@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
@@ -13,6 +13,9 @@ namespace AutoAudioAdjust.App;
 
 public partial class MainWindow : Window
 {
+    private void ShowNotices(object sender, RoutedEventArgs e)
+        => new NoticesWindow { Owner = this }.ShowDialog();
+
     private int _serviceVersion;
     private string HomeUrl => _settings.UseSpotify ? "https://open.spotify.com/" : "https://music.youtube.com/";
 
