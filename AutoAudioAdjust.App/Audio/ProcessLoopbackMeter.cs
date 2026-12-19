@@ -12,14 +12,15 @@ public sealed class ProcessLoopbackMeter : IDisposable
     private const string VirtualAudioDeviceProcessLoopback = "VAD\\Process_Loopback";
     private const int CaptureSampleRate = 44100;
     private const int CaptureChannels = 2;
-    private const int CaptureBitsPerSample = 16;
+    private const int CaptureBitsPerSample = 32;
 
     private readonly int _processId;
     private readonly Thread _thread;
     private readonly ManualResetEventSlim _stopRequested = new(false);
     private readonly object _gate = new();
 
-    private short[] _pcm = new short[4096];
+    public volatile SpotifyOutput? Output;
+    private float[] _pcm = new float[4096];
     private double _sumOfSquares;
     private long _sampleCount;
     private long _totalSamples;
@@ -122,13 +123,14 @@ public sealed class ProcessLoopbackMeter : IDisposable
             {
                 if (_pcm.Length < samples)
                 {
-                    _pcm = new short[samples];
+                    _pcm = new float[samples];
                 }
 
                 Marshal.Copy(data, _pcm, 0, samples);
+                Output?.Process(_pcm, samples);
                 for (var i = 0; i < samples; i++)
                 {
-                    var s = _pcm[i] / 32768.0;
+                    var s = (double)_pcm[i];
                     sum += s * s;
                 }
             }
@@ -225,7 +227,7 @@ public sealed class ProcessLoopbackMeter : IDisposable
 
                 var format = new WaveFormatEx
                 {
-                    FormatTag = 1, // WAVE_FORMAT_PCM
+                    FormatTag = 3, // WAVE_FORMAT_IEEE_FLOAT
                     Channels = CaptureChannels,
                     SamplesPerSec = CaptureSampleRate,
                     BitsPerSample = CaptureBitsPerSample,

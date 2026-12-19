@@ -13,7 +13,8 @@ namespace AutoAudioAdjust.App;
 
 public partial class MainWindow : Window
 {
-    private const string HomeUrl = "https://music.youtube.com/";
+    private int _serviceVersion;
+    private string HomeUrl => _settings.UseSpotify ? "https://open.spotify.com/" : "https://music.youtube.com/";
 
     private static readonly string WebViewDataFolder = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -59,6 +60,8 @@ public partial class MainWindow : Window
 
         // Loaded before the window is shown so its saved size and position apply immediately.
         _settings = _settingsStore.Load();
+        ShowService();
+        InitializeEq();
         ApplyWindowPlacement();
 
         // Volume changes happen often (sliders, auto adjust); save them at most once a second.
@@ -193,9 +196,19 @@ public partial class MainWindow : Window
             var core = Browser.CoreWebView2;
             core.Settings.IsStatusBarEnabled = false;
             core.NewWindowRequested += Browser_NewWindowRequested;
+            core.SourceChanged += (_, _) =>
+            {
+                if (Uri.TryCreate(core.Source, UriKind.Absolute, out var page))
+                {
+                    if (page.Host == "open.spotify.com") SelectService(true);
+                    if (page.Host == "music.youtube.com") SelectService(false);
+                }
+            };
             core.HistoryChanged += (_, _) => UpdateNavigationButtons();
             core.NavigationCompleted += (_, _) => UpdateNavigationButtons();
             _bridge = new YouTubeMusicBridge(core);
+            core.FrameCreated += (_, e) => TrackEqFrame(e.Frame);
+            await core.AddScriptToExecuteOnDocumentCreatedAsync(Equalizer.Install);
             core.Navigate(HomeUrl);
             BrowserPlaceholder.Visibility = Visibility.Collapsed;
             _ytmTimer.Start();
@@ -204,6 +217,45 @@ public partial class MainWindow : Window
         {
             BrowserPlaceholderText.Text = "Microsoft Edge WebView2 런타임이 필요합니다.\nhttps://developer.microsoft.com/microsoft-edge/webview2 에서 설치해 주세요.";
         }
+    }
+
+    private void ShowService()
+    {
+        EqSwitch.IsChecked = _settings.UseSpotify ? _settings.SpotifyEqEnabled : _settings.EqEnabled;
+        _eqRevision++;
+        MusicTab.IsChecked = !_settings.UseSpotify;
+        SpotifyTab.IsChecked = _settings.UseSpotify;
+        ServiceName.Text = _settings.UseSpotify ? "Spotify" : "YouTube Music";
+        HomeButton.ToolTip = ServiceName.Text + " 홈";
+    }
+
+    private void Service_Click(object sender, RoutedEventArgs e)
+    {
+        if (SelectService(sender == SpotifyTab))
+            Browser.CoreWebView2?.Navigate(HomeUrl);
+    }
+
+    private bool SelectService(bool spotify)
+    {
+        if (_settings.UseSpotify == spotify) return false;
+        StopSpotifyOutput();
+        _spotifyError = null;
+        _settings.UseSpotify = spotify;
+        _serviceVersion++;
+        ShowService();
+        RefreshEq();
+        _ytmVolumeRestored = false;
+        _ytmGain = 1;
+        _ytmMuted = false;
+        _nowPlaying = NowPlaying.Empty;
+        _normalizer.Reset();
+        _recentSquaredLevels.Clear();
+        YtmVolumeSlider.IsEnabled = YtmMuteButton.IsEnabled = false;
+        _mediaControls?.Update(_nowPlaying);
+        _tray?.Update(_nowPlaying, IsAutoAdjustOn, _settings.CloseAction == CloseAction.Ask);
+        UpdateMiniPlayer();
+        RequestSave();
+        return true;
     }
 
     private void Browser_NewWindowRequested(object? sender, CoreWebView2NewWindowRequestedEventArgs e)
@@ -229,7 +281,8 @@ public partial class MainWindow : Window
     }
 
     private static bool IsInAppHost(string host) =>
-        host.EndsWith("youtube.com", StringComparison.OrdinalIgnoreCase)
+        host == "spotify.com" || host.EndsWith(".spotify.com", StringComparison.OrdinalIgnoreCase)
+        || host.EndsWith("youtube.com", StringComparison.OrdinalIgnoreCase)
         || host.EndsWith("google.com", StringComparison.OrdinalIgnoreCase)
         || host.EndsWith("youtu.be", StringComparison.OrdinalIgnoreCase);
 
@@ -264,6 +317,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        StopSpotifyOutput();
         _meter?.Dispose();
         _meter = ProcessLoopbackMeter.Start(pid);
         _meterProcessId = pid;
@@ -274,6 +328,7 @@ public partial class MainWindow : Window
     private void MeterTimer_Tick(object? sender, EventArgs e)
     {
         EnsureMeter();
+        SyncSpotifyOutput();
         if (_meter?.Error is { } error)
         {
             UpdateMeter(LevelNormalizer.FloorDb, null);
@@ -295,7 +350,7 @@ public partial class MainWindow : Window
             if (IsAutoAdjustOn)
             {
                 AutoStatusText.Text = "재생을 기다리는 중";
-                AutoDetailText.Text = "유튜브 뮤직에서 곡을 재생하면 자동으로 보정합니다.";
+                AutoDetailText.Text = "곡을 재생하면 자동으로 보정합니다.";
             }
             return;
         }
@@ -406,7 +461,15 @@ public partial class MainWindow : Window
         _ytmBusy = true;
         try
         {
-            _nowPlaying = await _bridge.GetStateAsync();
+            if (!Uri.TryCreate(Browser.CoreWebView2.Source, UriKind.Absolute, out var page)
+                || page.Host != (_settings.UseSpotify ? "open.spotify.com" : "music.youtube.com"))
+                return;
+            var version = _serviceVersion;
+
+            var state = await _bridge.GetStateAsync();
+            if (version != _serviceVersion) return;
+            _nowPlaying = state;
+            if (!_settings.UseSpotify && _settings.EqEnabled) RefreshEq();
         }
         finally
         {
@@ -414,13 +477,14 @@ public partial class MainWindow : Window
         }
 
         var np = _nowPlaying;
-        if (np.Volume is { } current && !_ytmVolumeRestored)
+        if (!_settings.UseSpotify && np.Volume is { } current && !_ytmVolumeRestored)
         {
             // The player just loaded: put back the YouTube Music volume and mute from last time.
             _ytmVolumeRestored = true;
             if (_settings.YouTubeMusicVolume is { } savedVolume && Math.Abs(savedVolume - current) >= 1)
             {
                 await _bridge.SetVolumeAsync(savedVolume);
+                if (_settings.UseSpotify) return;
             }
             if (_settings.YouTubeMusicVolume is not null && _settings.YouTubeMusicMuted != np.Muted)
             {
@@ -429,7 +493,7 @@ public partial class MainWindow : Window
             return; // the next poll shows the restored values
         }
 
-        if (np.Volume is { } changed && _ytmVolumeRestored)
+        if (!_settings.UseSpotify && np.Volume is { } changed && _ytmVolumeRestored)
         {
             // Remember changes made here or with YouTube Music's own volume control.
             var percent = (int)Math.Round(changed);
@@ -587,7 +651,7 @@ public partial class MainWindow : Window
         HeaderStatusText.Text = on ? "보정 중" : "대기 중";
         AppVolumeSlider.IsEnabled = !on && _player.HasSession;
         AppVolumeHint.Text = on
-            ? "자동 보정이 켜져 있으면 앱 볼륨은 자동으로 조절됩니다. 유튜브 뮤직 볼륨은 목표 크기 위에 그대로 적용됩니다."
+            ? "자동 보정이 켜져 있으면 앱 볼륨은 자동으로 조절됩니다. 플레이어 볼륨은 목표 크기 위에 그대로 적용됩니다."
             : "자동 보정이 꺼져 있어 앱 볼륨을 직접 조절할 수 있습니다.";
         if (!on)
         {
@@ -788,6 +852,7 @@ public partial class MainWindow : Window
         _miniPlayer?.Close();
         _tray?.Dispose();
         SaveSettings();
+        StopSpotifyOutput();
         _meter?.Dispose();
         _player.Dispose();
     }

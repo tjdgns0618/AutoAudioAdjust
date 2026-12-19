@@ -136,7 +136,7 @@
                 <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
                     <TextBlock x:Name="TitleText" Text="재생 중인 곡 없음" FontSize="15" FontWeight="SemiBold"
                                TextTrimming="CharacterEllipsis" />
-                    <TextBlock x:Name="ArtistText" Text="유튜브 뮤직에서 곡을 재생해 주세요" FontSize="12" Foreground="#91A3B8"
+                    <TextBlock x:Name="ArtistText" Text="곡을 재생해 주세요" FontSize="12" Foreground="#91A3B8"
                                TextTrimming="CharacterEllipsis" Margin="0,3,0,0" />
                 </StackPanel>
                 <Border Grid.Column="1" Width="72" Height="72" CornerRadius="8" Background="#0B1726" ClipToBounds="True">
@@ -186,9 +186,9 @@
                     <ColumnDefinition Width="44" />
                 </Grid.ColumnDefinitions>
                 <Button x:Name="MuteButton" Style="{StaticResource Transport}" Width="30" Height="28" FontSize="14"
-                        Content="&#xE767;" ToolTip="유튜브 뮤직 음소거" IsEnabled="False" Click="MuteButton_Click" />
+                        Content="&#xE767;" ToolTip="플레이어 음소거" IsEnabled="False" Click="MuteButton_Click" />
                 <Slider x:Name="VolumeSlider" Grid.Column="1" Minimum="0" Maximum="100" Value="100" IsEnabled="False"
-                        SmallChange="1" LargeChange="5" Margin="6,0" ToolTip="유튜브 뮤직 음량"
+                        SmallChange="1" LargeChange="5" Margin="6,0" ToolTip="플레이어 음량"
                         ValueChanged="VolumeSlider_ValueChanged" />
                 <TextBlock x:Name="VolumeText" Grid.Column="2" Text="—%" FontSize="12" Foreground="#F4F8FB"
                            VerticalAlignment="Center" HorizontalAlignment="Right" />

@@ -27,6 +27,20 @@ public sealed class EmbeddedPlayerAudio : IDisposable
     private DateTime _lastScan = DateTime.MinValue;
     private float _volume = 1f;
     private bool _volumeWasSet;
+    private readonly Dictionary<AudioSessionControl, string> _outputs = [];
+    public string? OutputId => _sessions.Count > 0 ? _outputs[_sessions[0]] : null;
+    private bool _attenuated;
+    private float SessionLevel => _attenuated ? Math.Min(_volume, SpotifyOutput.SourceLevel) : _volume;
+    public bool CorrectLevel => _sessions.Count > 0 &&
+        Math.Abs(_sessions[0].SimpleAudioVolume.Volume - SessionLevel) < .00001f;
+
+    public void Attenuate(bool enabled)
+    {
+        if (enabled == _attenuated) return;
+        if (enabled) _volume = Volume;
+        _attenuated = enabled;
+        Volume = _volume;
+    }
 
     /// <summary>True when at least one player audio session has been found.</summary>
     public bool HasSession
@@ -47,7 +61,7 @@ public sealed class EmbeddedPlayerAudio : IDisposable
         get
         {
             RescanIfDue();
-            return _sessions.Count > 0 ? _sessions[0].SimpleAudioVolume.Volume : _volume;
+            return !_attenuated && _sessions.Count > 0 ? _sessions[0].SimpleAudioVolume.Volume : _volume;
         }
         set
         {
@@ -56,7 +70,7 @@ public sealed class EmbeddedPlayerAudio : IDisposable
             RescanIfDue();
             foreach (var session in _sessions)
             {
-                session.SimpleAudioVolume.Volume = _volume;
+                session.SimpleAudioVolume.Volume = SessionLevel;
             }
         }
     }
@@ -129,10 +143,11 @@ public sealed class EmbeddedPlayerAudio : IDisposable
                     }
 
                     _sessions.Add(control);
+                    _outputs[control] = device.ID;
                     // A new session (new device or restarted renderer) starts at 100%; keep it in step.
-                    if (_volumeWasSet && Math.Abs(control.SimpleAudioVolume.Volume - _volume) > 0.001f)
+                    if (_volumeWasSet && Math.Abs(control.SimpleAudioVolume.Volume - SessionLevel) > 0.00001f)
                     {
-                        control.SimpleAudioVolume.Volume = _volume;
+                        control.SimpleAudioVolume.Volume = SessionLevel;
                     }
                 }
             }
@@ -194,6 +209,7 @@ public sealed class EmbeddedPlayerAudio : IDisposable
         }
 
         _sessions.Clear();
+        _outputs.Clear();
         foreach (var device in _devices)
         {
             device.Dispose();

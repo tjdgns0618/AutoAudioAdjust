@@ -86,7 +86,7 @@ public partial class MiniPlayerWindow : Window
     public void Update(NowPlaying nowPlaying, double levelDb, float? volume, bool autoAdjustOn)
     {
         TitleText.Text = nowPlaying.HasTrack ? nowPlaying.Title : "재생 중인 곡 없음";
-        ArtistText.Text = nowPlaying.HasTrack ? nowPlaying.Artist : "유튜브 뮤직에서 곡을 재생해 주세요";
+        ArtistText.Text = nowPlaying.HasTrack ? nowPlaying.Artist : "곡을 재생해 주세요";
         PlayPauseButton.Content = nowPlaying.IsPlaying ? "" : "";
         PlayPauseButton.ToolTip = nowPlaying.IsPlaying ? "일시정지" : "재생";
         PreviousButton.IsEnabled = NextButton.IsEnabled = PlayPauseButton.IsEnabled = nowPlaying.HasPlayer;

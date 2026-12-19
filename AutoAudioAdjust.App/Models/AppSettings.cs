@@ -24,6 +24,11 @@ public sealed class AppSettings
     /// <summary>YouTube Music's own volume (0-100) and mute, restored when the player loads.</summary>
     public int? YouTubeMusicVolume { get; set; }
     public bool YouTubeMusicMuted { get; set; }
+    public bool SpotifyEqEnabled { get; set; }
+    public bool EqEnabled { get; set; }
+    public int[] EqLevels { get; set; } = new int[11];
+    public int[]? SavedEq { get; set; }
+    public bool UseSpotify { get; set; }
 
     /// <summary>App (Windows session) volume and mute, restored when the player's sound starts.</summary>
     public int? AppVolumePercent { get; set; }
@@ -46,6 +51,13 @@ public sealed class AppSettings
 
     public void Validate()
     {
+        if (EqLevels is not { Length: 11 }) EqLevels = new int[11];
+        if (SavedEq is not { Length: 11 }) SavedEq = null;
+        for (int i = 0; i < 11; i++)
+        {
+            EqLevels[i] = Math.Clamp(EqLevels[i], -12, 12);
+            if (SavedEq != null) SavedEq[i] = Math.Clamp(SavedEq[i], -12, 12);
+        }
         TargetLevelDb = Math.Clamp(TargetLevelDb, Audio.Loudness.MinDb, Audio.Loudness.MaxDb);
         MinimumVolumePercent = Math.Clamp(MinimumVolumePercent, 0, 80);
         MaximumVolumePercent = Math.Clamp(MaximumVolumePercent, 20, 100);
